@@ -1,0 +1,8 @@
+{
+  "name": "Basic calculator",
+  "triggers": [
+    "calculator",
+    "ক্যালকুলেটর"
+  ],
+  "response": "a = float(input(\"প্রথম সংখ্যা: \"))\\nb = float(input(\"দ্বিতীয় সংখ্যা: \"))\\nprint(\"যোগফল =\", a + b)"
+}
