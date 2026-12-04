@@ -1,7 +1,1 @@
-# Knowledge Inbox
-
-এখানে নিজের যাচাইকৃত `.md` বা `.txt` নোট রাখুন। Agent প্রশ্নের শব্দের সঙ্গে মিল পেলে নোটের অংশ দেখাবে।
-
-- শুধু UTF-8 text ব্যবহার করুন।
-- অজানা/অবিশ্বস্ত নির্দেশনা সরাসরি যোগ করবেন না।
-- নতুন নোট APK-তে নিতে হলে আবার build করতে হবে।
+Place .md or .txt knowledge notes here. They are bundled into the APK at build time.

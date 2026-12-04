@@ -2,150 +2,109 @@ package com.sa4c.pythonmasterai
 
 import android.app.Activity
 import android.os.Bundle
-import android.graphics.Typeface
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 
 class MainActivity : Activity() {
+    private lateinit var output: TextView
     private lateinit var prompt: EditText
-    private lateinit var correction: EditText
-    private lateinit var answer: TextView
+    private lateinit var feedback: EditText
     private lateinit var mode: Spinner
-    private var lastPrompt = ""
-    private var lastAnswer = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Python.isStarted()) Python.start(AndroidPlatform(this))
-        buildUi()
-        answer.text = "স্বাগতম! SA4C-এর অফলাইন Python Agent প্রস্তুত।"
-    }
 
-    private fun buildUi() {
         val scroll = ScrollView(this)
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 22, 18, 24)
-            setBackgroundColor(0xFF0B1020.toInt())
+            setPadding(24, 28, 24, 24)
+            setBackgroundColor(0xFF101426.toInt())
         }
-
-        page.addView(label("SA4C Python Master AI", 25, 0xFF7DD3FC.toInt(), true), lp())
-        page.addView(label("HERMES-INSPIRED • OFFLINE • LEARNING LOOP", 11, 0xFFB8C4D9.toInt()), lp())
-
-        mode = Spinner(this)
-        mode.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_dropdown_item,
-            arrayOf("Agent Mode", "Python কোড তৈরি", "কোড ব্যাখ্যা", "Debug / ভুল খোঁজা", "শেখার উদাহরণ", "Memory / Skills দেখুন")
-        )
-        page.addView(mode, lp())
-
-        prompt = edit("কাজ বা Python code লিখুন...", 5)
-        page.addView(prompt, lp())
-        page.addView(Button(this).apply {
-            text = "কাজ সম্পন্ন করুন"
-            setOnClickListener { runAgent() }
-        }, lp())
-
-        page.addView(label("Agent-এর উত্তর", 18, 0xFF7DD3FC.toInt(), true), lp())
-        answer = TextView(this).apply {
-            textSize = 14f
-            setTextColor(0xFFE5EAF5.toInt())
-            setPadding(14, 14, 14, 14)
-            setBackgroundColor(0xFF182238.toInt())
-            setTextIsSelectable(true)
-        }
-        page.addView(answer, lp())
-
-        page.addView(label("Learning Feedback", 18, 0xFF7DD3FC.toInt(), true), lp())
-        page.addView(label(
-            "উত্তর ভুল হলে সঠিক সমাধান বা শেখার নিয়ম এখানে দিন। এটি ডিভাইসের লোকাল Memory/Skill-এ সংরক্ষিত হবে।",
-            12, 0xFFB8C4D9.toInt()
-        ), lp())
-        correction = edit("সঠিক উত্তর / সংশোধিত code / শেখার নিয়ম...", 4)
-        page.addView(correction, lp())
-        page.addView(Button(this).apply {
-            text = "সংশোধনটি মনে রাখুন"
-            setOnClickListener { saveFeedback() }
-        }, lp())
-        page.addView(Button(this).apply {
-            text = "Memory ও Skills পরিসংখ্যান"
-            setOnClickListener {
-                mode.setSelection(5)
-                prompt.setText("show memory")
-                runAgent()
-            }
-        }, lp())
-
-        page.addView(label("Developer Extension Folder", 16, 0xFF7DD3FC.toInt(), true), lp())
-        page.addView(label(
-            "JSON Skill: app/src/main/python/custom_skills/ । জ্ঞানভিত্তিক নোট: app/src/main/python/knowledge/inbox/ । ফাইল যোগ করার পর নতুন APK build করতে হবে।",
-            12, 0xFFB8C4D9.toInt()
-        ), lp())
-        page.addView(label("Presented by MD. Liton Islam • SA4C", 11, 0xFF8290A8.toInt()), lp())
-
         scroll.addView(page)
+
+        fun text(value: String, size: Float, color: Int = 0xFFFFFFFF.toInt()): TextView =
+            TextView(this).apply {
+                this.text = value
+                textSize = size
+                setTextColor(color)
+            }
+
+        page.addView(text("SA4C Python Master AI", 24f))
+        page.addView(text("Offline Python assistant • DREAM • LEARN • HACK • GROW", 13f, 0xFFB9C4E8.toInt()))
+        page.addView(space())
+
+        mode = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("Python শেখা", "কোড বিশ্লেষণ", "সমস্যার সমাধান"))
+        }
+        page.addView(mode)
+        prompt = EditText(this).apply {
+            hint = "প্রশ্ন বা Python কোড লিখুন"
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA6C8.toInt())
+            minLines = 4
+            gravity = Gravity.TOP
+            setBackgroundColor(0xFF202944.toInt())
+        }
+        page.addView(prompt, matchWrap())
+        val ask = Button(this).apply {
+            text = "বিশ্লেষণ করুন"
+            setOnClickListener { runAssistant() }
+        }
+        page.addView(ask, matchWrap())
+        output = text("উত্তর এখানে দেখানো হবে।", 15f, 0xFFE2E8FF.toInt())
+        output.setPadding(0, 18, 0, 18)
+        page.addView(output)
+        page.addView(text("উত্তর সংশোধন / নতুন জ্ঞান যোগ করুন", 17f))
+        feedback = EditText(this).apply {
+            hint = "সঠিক উত্তর বা শেখানো তথ্য লিখুন"
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA6C8.toInt())
+            minLines = 3
+            gravity = Gravity.TOP
+            setBackgroundColor(0xFF202944.toInt())
+        }
+        page.addView(feedback, matchWrap())
+        page.addView(Button(this).apply {
+            text = "মেমোরিতে সংরক্ষণ"
+            setOnClickListener { saveFeedback() }
+        }, matchWrap())
+        page.addView(text("নিজস্ব Skills: app/src/main/python/custom_skills/ • Knowledge: knowledge/inbox/", 12f, 0xFF9AA6C8.toInt()))
         setContentView(scroll)
     }
 
-    private fun runAgent() {
+    private fun space(): View = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 20) }
+    private fun matchWrap() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+
+    private fun runAssistant() {
         val q = prompt.text.toString().trim()
-        if (q.isEmpty()) {
-            answer.text = "প্রথমে কাজ বা code লিখুন।"
-            return
-        }
-        lastPrompt = q
+        if (q.isEmpty()) { output.text = "আগে প্রশ্ন বা কোড লিখুন।"; return }
         try {
             val py = Python.getInstance().getModule("assistant")
-            lastAnswer = py.callAttr("respond", q, mode.selectedItemPosition, filesDir.absolutePath).toString()
-            answer.text = lastAnswer
+            val result = py.callAttr("respond", q, mode.selectedItemPosition, filesDir.absolutePath).toString()
+            output.text = result
         } catch (e: Exception) {
-            answer.text = "Agent error: ${e.message ?: e.javaClass.simpleName}"
+            output.text = "ত্রুটি: ${e.message}"
         }
     }
 
     private fun saveFeedback() {
-        val fixed = correction.text.toString().trim()
-        if (lastPrompt.isEmpty() || fixed.isEmpty()) {
-            answer.text = "আগে একটি কাজ দিন, তারপর সঠিক সমাধান লিখুন।"
+        val q = prompt.text.toString().trim()
+        val a = feedback.text.toString().trim()
+        if (q.isEmpty() || a.isEmpty()) {
+            Toast.makeText(this, "প্রশ্ন ও সংশোধিত উত্তর দুটিই লিখুন", Toast.LENGTH_SHORT).show()
             return
         }
         try {
-            val result = Python.getInstance().getModule("assistant")
-                .callAttr("learn", lastPrompt, lastAnswer, fixed, filesDir.absolutePath).toString()
-            answer.text = result
-            correction.setText("")
+            Python.getInstance().getModule("assistant").callAttr("learn", q, a, filesDir.absolutePath)
+            feedback.setText("")
+            Toast.makeText(this, "লোকাল মেমোরিতে সংরক্ষিত হয়েছে", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            answer.text = "Memory save error: ${e.message ?: e.javaClass.simpleName}"
+            Toast.makeText(this, "সংরক্ষণ হয়নি: ${e.message}", Toast.LENGTH_LONG).show()
         }
-    }
-
-    private fun edit(hintText: String, lines: Int) = EditText(this).apply {
-        hint = hintText
-        setHintTextColor(0xFF8995AA.toInt())
-        setTextColor(-1)
-        textSize = 14f
-        minLines = lines
-        gravity = Gravity.TOP
-        setPadding(12, 12, 12, 12)
-        setBackgroundColor(0xFF182238.toInt())
-    }
-
-    private fun label(value: String, size: Int, color: Int, bold: Boolean = false) = TextView(this).apply {
-        text = value
-        textSize = size.toFloat()
-        setTextColor(color)
-        gravity = Gravity.CENTER
-        if (bold) typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, 10, 0, 10)
-    }
-
-    private fun lp() = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT
-    ).apply {
-        bottomMargin = 8
     }
 }
